@@ -6,12 +6,16 @@ import {
   Settings, 
   PieChart,
   LogOut,
-  Menu
+  LogIn,
+  Menu,
+  User as UserIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/" },
@@ -22,6 +26,7 @@ const navItems = [
 
 export function Sidebar() {
   const [location] = useLocation();
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
 
   const NavContent = () => (
     <div className="flex flex-col h-full">
@@ -58,18 +63,44 @@ export function Sidebar() {
       </nav>
 
       <div className="p-4 mt-auto">
-        <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl p-4 text-white shadow-xl">
-          <h4 className="font-semibold text-sm">Pro Plan</h4>
-          <p className="text-xs text-slate-400 mt-1 mb-3">You have 12 days left on your trial.</p>
-          <button className="w-full py-2 bg-white/10 hover:bg-white/20 rounded-lg text-xs font-semibold transition-colors">
-            Upgrade Now
-          </button>
-        </div>
-        
-        <button className="flex items-center gap-2 mt-6 px-4 py-2 text-sm text-muted-foreground hover:text-destructive transition-colors w-full">
-          <LogOut className="w-4 h-4" />
-          <span>Sign Out</span>
-        </button>
+        {!isAuthenticated ? (
+          <div className="bg-gradient-to-br from-primary/10 to-accent/10 border border-primary/20 rounded-2xl p-4 text-foreground shadow-sm mb-4">
+            <h4 className="font-semibold text-sm">Welcome!</h4>
+            <p className="text-xs text-muted-foreground mt-1 mb-3">Sign in to access pro features and save your data.</p>
+            <Button 
+              className="w-full h-9 rounded-lg text-xs font-semibold"
+              onClick={() => window.location.href = "/api/login"}
+            >
+              <LogIn className="w-4 h-4 mr-2" />
+              Sign In
+            </Button>
+          </div>
+        ) : (
+          <div className="bg-muted/50 rounded-2xl p-4 border border-border/50 mb-4">
+            <div className="flex items-center gap-3 mb-3">
+              <Avatar className="h-10 w-10 border border-primary/20 shadow-sm">
+                <AvatarImage src={user?.profileImageUrl || ""} />
+                <AvatarFallback className="bg-primary/10 text-primary">
+                  <UserIcon className="h-5 w-5" />
+                </AvatarFallback>
+              </Avatar>
+              <div className="overflow-hidden">
+                <p className="text-sm font-semibold truncate">
+                  {user?.firstName ? `${user.firstName} ${user.lastName || ""}` : "User"}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
+              </div>
+            </div>
+            <Button 
+              variant="outline"
+              className="w-full h-9 rounded-lg text-xs font-semibold border-destructive/20 text-destructive hover:bg-destructive hover:text-white transition-colors"
+              onClick={() => logout()}
+            >
+              <LogOut className="w-4 h-4 mr-2" />
+              Sign Out
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );
