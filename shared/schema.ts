@@ -1,16 +1,38 @@
-import { pgTable, text, serial, numeric, timestamp, integer } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { pgTable, text, serial, numeric, timestamp, integer, varchar, index, jsonb } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)]
+);
+
+// (IMPORTANT) This table is mandatory for Replit Auth, don't drop it.
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
 
 export const kpis = pgTable("kpis", {
   id: serial("id").primaryKey(),
   label: text("label").notNull(),
   value: numeric("value").notNull(),
-  unit: text("unit").notNull(), // e.g., "$", "%", ""
-  change: numeric("change").notNull(), // percentage change vs last period
-  trend: text("trend").notNull(), // 'up', 'down', 'neutral'
-  category: text("category").notNull(), // e.g., 'Finance', 'Operations', 'Growth'
+  unit: text("unit").notNull(),
+  change: numeric("change").notNull(),
+  trend: text("trend").notNull(),
+  category: text("category").notNull(),
 });
 
 export const analytics = pgTable("analytics", {
@@ -36,3 +58,5 @@ export const insertAnalyticsSchema = createInsertSchema(analytics).omit({ id: tr
 
 export type Kpi = typeof kpis.$inferSelect;
 export type Analytics = typeof analytics.$inferSelect;
+export type User = typeof users.$inferSelect;
+export type UpsertUser = typeof users.$inferInsert;
